@@ -296,7 +296,15 @@ def main(argv=None):
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
     args.out.mkdir(parents=True, exist_ok=True)
 
-    user = rest(f"/users/{args.user}", token)
+    try:
+        user = rest(f"/users/{args.user}", token)
+    except urllib.error.HTTPError as exc:
+        if not token or exc.code != 401:
+            raise
+        print("  GitHub token rejected (HTTP 401); using public API data only",
+              file=sys.stderr)
+        token = None
+        user = rest(f"/users/{args.user}", token)
     repos = []
     page = 1
     while True:
